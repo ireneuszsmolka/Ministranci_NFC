@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Punkty i sezony — Ministranci NFC</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
+<body><main class="shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy"><div><p class="eyebrow">PUNKTACJA · V6</p><h1>Punkty i sezony</h1><p class="muted">Stawki zależne od rodzaju wydarzenia, historia punktów i rankingi</p></div>
+</div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
+<section class="grid">
+<article class="panel"><h2>Nowy sezon</h2><p class="muted">Punkty za wydarzenia są przypisywane do sezonu na podstawie daty wydarzenia.</p>
+<form method="post" action="/admin/seasons"><label>Nazwa sezonu<input name="name" required placeholder="np. Sezon 2026/2027"></label>
+<div class="form-row"><label>Od<input type="date" name="starts_on" required></label><label>Do<input type="date" name="ends_on" required></label></div><button class="button">Dodaj sezon</button></form>
+{% if seasons %}<div class="table-wrap"><table><thead><tr><th>Sezon</th><th>Zakres</th><th>Status</th></tr></thead><tbody>{% for s in seasons %}<tr><td>{{s.name}}</td><td>{{s.starts_on}} – {{s.ends_on}}</td><td>{{s.status}}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Nie utworzono jeszcze sezonu. Punkty będą na razie zapisywane bez przypisania do sezonu.</p>{% endif %}</article>
+<article class="panel"><h2>Dodaj rodzaj wydarzenia</h2><form method="post" action="/admin/event-types"><label>Nazwa<input name="name" required placeholder="np. Służba przy ołtarzu"></label>
+<label>Kategoria<select name="category"><option value="liturgia">Liturgia</option><option value="formacja">Formacja</option><option value="modlitwa">Modlitwa</option><option value="integracja">Integracja</option><option value="sluzba">Służba</option><option value="other">Inne</option></select></label><button class="button">Dodaj rodzaj</button></form>
+<h3>Nowa stawka punktowa</h3><form method="post" action="/admin/points/policies"><label>Rodzaj wydarzenia<select name="event_type_id" required>{% for e in event_types %}<option value="{{e.id}}">{{e.name}}</option>{% endfor %}</select></label>
+<div class="form-row"><label>Punkty<input type="number" name="points" min="0" required></label><label>Obowiązuje od<input type="date" name="valid_from" required></label></div><label>Obowiązuje do (opcjonalnie)<input type="date" name="valid_to"></label><button class="button">Zapisz stawkę</button></form></article>
+</section>
+<section class="panel"><h2>Obowiązujące i historyczne stawki</h2><div class="table-wrap"><table><thead><tr><th>Rodzaj</th><th>Punkty</th><th>Od</th><th>Do</th></tr></thead><tbody>{% for p in policies %}<tr><td>{{p.event_name}}</td><td><strong>{{p.points}}</strong></td><td>{{p.valid_from}}</td><td>{{p.valid_to or 'bezterminowo'}}</td></tr>{% else %}<tr><td colspan="4">Brak stawek.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Ręczna korekta punktów</h2><p class="muted">Korekta nie kasuje historii — tworzy nowy wpis dodatni lub ujemny z uzasadnieniem.</p>
+<form method="post" action="/admin/points/adjust" class="grid"><label>Ministrant<select name="ministrant_id" required>{% for p in people %}<option value="{{p.id}}">{{p.last_name}} {{p.first_name}}</option>{% endfor %}</select></label>
+<label>Punkty (+/-)<input type="number" name="points_delta" required placeholder="np. 3 lub -2"></label><label>Data operacji<input type="datetime-local" name="created_at"></label><label>Uzasadnienie<input name="description" required placeholder="np. pomoc przy przygotowaniu uroczystości"></label><div><button class="button">Zapisz korektę</button></div></form></section>
+<section class="grid">
+<article class="panel"><h2>Ranking indywidualny — łącznie</h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Ministrant</th><th>Punkty</th></tr></thead><tbody>{% for p in totals %}<tr><td>{{loop.index}}</td><td>{{p.first_name}} {{p.last_name}}</td><td><strong>{{p.points}}</strong></td></tr>{% else %}<tr><td colspan="3">Brak punktów.</td></tr>{% endfor %}</tbody></table></div></article>
+<article class="panel"><h2>Ranking grupowy — historycznie</h2><p class="muted">Grupa jest zapamiętywana w chwili zdobycia punktów, więc późniejsze przeniesienie ministranta nie zmienia dawnych wyników.</p><div class="table-wrap"><table><thead><tr><th>Grupa</th><th>Suma</th><th>Osób</th><th>Średnia</th></tr></thead><tbody>{% for g in group_totals %}<tr><td>{{g.name}}</td><td><strong>{{g.points}}</strong></td><td>{{g.people}}</td><td>{{'%.1f'|format(g.avg_points)}}</td></tr>{% else %}<tr><td colspan="4">Brak danych.</td></tr>{% endfor %}</tbody></table></div></article>
+</section>
+<section class="panel"><h2>Ostatnie operacje punktowe</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Ministrant</th><th>Punkty</th><th>Powód</th><th>Grupa w chwili wpisu</th><th>Źródło</th></tr></thead><tbody>{% for l in ledger %}<tr><td>{{l.created_at}}</td><td>{{l.first_name}} {{l.last_name}}</td><td>{% if l.points_delta>0 %}+{% endif %}{{l.points_delta}}</td><td>{{l.description or l.reason_code}}</td><td>{{l.group_name or '—'}}</td><td>{{l.source}}</td></tr>{% else %}<tr><td colspan="6">Brak wpisów.</td></tr>{% endfor %}</tbody></table></div></section>
+</main></body></html>

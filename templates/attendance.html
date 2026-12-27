@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frekwencja — Ministranci NFC</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
+<body><main class="shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy"><div><p class="eyebrow">FREKWENCJA · V6</p><h1>Aktywności i obecności</h1><p class="muted">Wybierz wydarzenie, aby sprawdzić lub uzupełnić listę obecności.</p></div>
+</div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
+<section class="panel"><h2>Wydarzenia</h2><div class="table-wrap"><table><thead><tr><th>Termin</th><th>Wydarzenie</th><th>Rodzaj</th><th>Obecni</th><th>Nieobecni</th><th>Usprawiedliwieni</th><th></th></tr></thead><tbody>
+{% for s in services %}<tr><td>{{s.starts_at}}</td><td><strong>{{s.title}}</strong></td><td>{{s.event_type_name or '—'}}</td><td>{{s.present_count}}</td><td>{{s.absent_count}}</td><td>{{s.excused_count}}</td><td><a class="button small" href="/admin/attendance/{{s.id}}">Lista obecności</a></td></tr>
+{% else %}<tr><td colspan="7">Brak wydarzeń w harmonogramie.</td></tr>{% endfor %}
+</tbody></table></div></section>
+</main></body></html>

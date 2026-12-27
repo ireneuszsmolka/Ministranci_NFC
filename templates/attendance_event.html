@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista obecności — Ministranci NFC</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
+<body><main class="shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy"><div><p class="eyebrow">FREKWENCJA · V6</p><h1>{{service.title}}</h1><p class="muted">{{service.starts_at}} · {{service.event_type_name or 'Wydarzenie'}} · stawka: {{service.points_override if service.points_override is not none else service.points}} pkt (jeśli brak nadpisania, obowiązuje polityka rodzaju wydarzenia)</p></div>
+</div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
+<section class="grid">
+<article class="panel"><p class="eyebrow">OBECNI</p><h2>{{present}} / {{total}}</h2></article>
+<article class="panel"><p class="eyebrow">NIEOBECNI</p><h2>{{absent}}</h2></article>
+<article class="panel"><p class="eyebrow">USPRAWIEDLIWIENI</p><h2>{{excused}}</h2></article>
+</section>
+<section class="panel"><h2>Lista ministrantów</h2><p class="muted">„Obecny” zapisuje obecność i przyznaje punkty zgodnie z rodzajem wydarzenia. Nieobecność i usprawiedliwienie nie przyznają punktów. Obecności zarejestrowanej przez NFC nie można tu przypadkowo usunąć.</p>
+<div class="table-wrap"><table><thead><tr><th>Ministrant</th><th>Status</th><th>Źródło</th><th>Data skanu</th><th>Punkty</th><th>Zmiana statusu</th></tr></thead><tbody>
+{% for p in people %}<tr><td><strong>{{p.last_name}} {{p.first_name}}</strong></td>
+<td>{% if p.attendance_status=='present' %}<span class="badge success">Obecny</span>{% elif p.attendance_status=='absent' %}<span class="badge">Nieobecny</span>{% elif p.attendance_status=='excused' %}<span class="badge">Usprawiedliwiony</span>{% else %}<span class="badge">Nieoznaczony</span>{% endif %}</td>
+<td>{{p.source or '—'}}</td><td>{{p.scanned_at or '—'}}</td><td>{{p.points if p.attendance_status=='present' else '—'}}</td>
+<td><form method="post" action="/admin/attendance/{{service.id}}/{{p.id}}" class="inline-form">
+<select name="status" aria-label="Status obecności">
+<option value="present" {% if p.attendance_status=='present' %}selected{% endif %}>Obecny</option>
+<option value="absent" {% if p.attendance_status=='absent' %}selected{% endif %}>Nieobecny</option>
+<option value="excused" {% if p.attendance_status=='excused' %}selected{% endif %}>Usprawiedliwiony</option>
+</select><input name="note" placeholder="Notatka (opcjonalnie)" value="{{p.note or ''}}"><button class="button small">Zapisz</button></form></td></tr>{% endfor %}
+</tbody></table></div></section>
+</main></body></html>

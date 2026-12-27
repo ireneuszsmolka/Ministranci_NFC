@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#082d57">
+  <title>Ministranci NFC · Rejestracja obecności</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body class="kiosk-body">
+  <main class="kiosk-shell">
+    <header class="kiosk-header">
+      <div class="parish-brand">
+        <img class="parish-logo" src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+        <div class="parish-name"><strong>Parafia Trójcy Przenajświętszej</strong><span>w Rybniku-Popielowie i Radziejowie</span></div>
+      </div>
+      <div class="kiosk-product"><strong>MINISTRANCI <em>NFC</em><span class="nfc-waves">)))</span></strong><small>Rejestracja obecności</small></div>
+      <img class="presbytery-thumb" src="{{ url_for('static',filename='img/prezbiterium.webp') }}" alt="Prezbiterium kościoła">
+    </header>
+
+    <section id="event-view" class="kiosk-event-view">
+      <div class="kiosk-welcome">
+        <div class="welcome-icon" aria-hidden="true">✝</div>
+        <div><h1>Witaj, Ministrancie!</h1><p>Wybierz wydarzenie, w którym bierzesz udział</p></div>
+      </div>
+      <div id="event-list" class="kiosk-event-list" aria-live="polite">
+        <div class="kiosk-empty">Sprawdzam dostępne wydarzenia…</div>
+      </div>
+      <p class="kiosk-empty-note" id="event-refresh-note" hidden>Lista wydarzeń odświeża się automatycznie.</p>
+    </section>
+
+    <section id="scan-view" class="kiosk-scan-view" hidden>
+      <button type="button" class="kiosk-back" id="back-to-events">← Wróć do wyboru wydarzenia</button>
+      <div class="selected-event"><span>WYBRANE WYDARZENIE</span><strong id="selected-title"></strong><small id="selected-time"></small></div>
+      <div class="scan-center">
+        <div class="scan-ring"><span>)))</span><b>NFC</b></div>
+        <h1>Przyłóż kartę do czytnika</h1>
+        <p id="scan-message">Oczekiwanie na kartę…</p>
+      </div>
+      <div id="scan-result" class="scan-result" aria-live="polite" hidden></div>
+    </section>
+
+    <footer class="kiosk-footer"><span>MINISTRANCI NFC · SYSTEM OBECNOŚCI</span><a href="/admin/login">Panel administratora</a></footer>
+  </main>
+  <script src="{{ url_for('static',filename='js/kiosk.js') }}"></script>
+</body>
+</html>

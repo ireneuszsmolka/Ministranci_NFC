@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalendarz liturgii — Ministranci NFC</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
+<body><main class="shell calendar-shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy"><div><p class="eyebrow">PLANOWANIE</p><h1>Kalendarz liturgii</h1><p>Podgląd terminów, obecności i statusów</p></div></div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
+<section class="panel">
+<div class="calendar-toolbar"><a class="button secondary" href="/admin/calendar?month={{prev_month}}">← Poprzedni</a><h2>{{month_label}}</h2><a class="button secondary" href="/admin/calendar?month={{next_month}}">Następny →</a></div>
+<div class="month-grid">
+{% for wd in weekday_names %}<div class="weekday-heading">{{wd}}</div>{% endfor %}
+{% for week in weeks %}{% for day in week %}
+<div class="calendar-day {% if not day %}empty{% endif %}">
+{% if day %}<div class="day-number">{{day}}</div>
+{% for item in by_day.get(day,[]) %}
+<div class="calendar-event {% if item.cancelled %}cancelled{% elif not item.active %}inactive{% endif %}">
+<strong>{{item.starts_at[11:16]}}</strong> {{item.title}}
+<div class="event-meta">{% if item.cancelled %}Anulowana{% elif item.active %}Aktywna{% else %}Nieaktywna{% endif %} · {{item.attendance_count}} obec.</div>
+</div>{% endfor %}{% endif %}
+</div>{% endfor %}{% endfor %}
+</div>
+<div class="calendar-legend"><span><i class="dot active-dot"></i> Aktywna</span><span><i class="dot cancelled-dot"></i> Anulowana</span></div>
+</section>
+<section class="panel"><h2>Dodaj termin w tym miesiącu</h2><p class="muted">Dodanie z kalendarza tworzy pojedyncze wydarzenie niezależne od reguł cyklicznych.</p>
+<form method="post" action="/admin/service" class="calendar-add-form"><input type="hidden" name="return_to" value="/admin/calendar?month={{year}}-{{'%02d'|format(month)}}">
+<label>Nazwa<input name="title" value="Msza święta" required></label>
+<label>Data i godzina<input type="datetime-local" name="starts_at" value="{{year}}-{{'%02d'|format(month)}}-01T10:30" required></label>
+<label>Min. przed<input type="number" name="window_before" value="45" min="0"></label>
+<label>Min. po<input type="number" name="window_after" value="15" min="0"></label>
+<label>Punkty<input type="number" name="points" value="5" min="0"></label>
+<button class="button">Dodaj termin</button></form></section>
+<section class="panel"><h2>Terminy w {{month_label}}</h2>
+{% if month_services %}<div class="table-wrap"><table><thead><tr><th>Data i godzina</th><th>Liturgia</th><th>Typ</th><th>Obecności</th><th>Punkty</th><th>Status / akcja</th></tr></thead><tbody>
+{% for s in month_services %}<tr><td>{{s.starts_at}}</td><td>{{s.title}}</td><td>{% if s.source=='recurring' %}Cykliczna{% else %}Jednorazowa{% endif %}</td><td>{{s.attendance_count}}</td><td>{{s.points}}</td><td>{% if s.cancelled %}<span class="muted">Anulowana</span>{% elif s.active %}<form method="post" action="/admin/service/{{s.id}}/cancel" onsubmit="return confirm('Anulować ten termin? Historia obecności zostanie zachowana.');"><input type="hidden" name="return_to" value="/admin/calendar?month={{year}}-{{'%02d'|format(month)}}"><button class="button small-button secondary">Anuluj</button></form>{% else %}<span class="muted">Nieaktywna</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">Brak terminów w tym miesiącu. Możesz dodać termin powyżej lub utworzyć regułę cykliczną w panelu administratora.</p>{% endif %}</section>
+</main></body></html>

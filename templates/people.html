@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ministranci i grupy — Ministranci NFC</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body><main class="shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy">
+  <div><p class="eyebrow">BAZA OSÓB · V6</p><h1>Ministranci i grupy</h1><p class="muted">Profile, przynależność do grup, stopnie i karty NFC</p></div>
+  
+</div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
+<section class="people-grid">
+  <article class="panel">
+    <h2>Dodaj ministranta</h2>
+    <form method="post" action="/admin/people">
+      <label>Imię<input name="first_name" required></label>
+      <label>Nazwisko<input name="last_name" required></label>
+      <label>Data dołączenia<input type="date" name="joined_on"></label>
+      <label>Grupa<select name="group_id"><option value="">Bez grupy</option>{% for g in groups %}<option value="{{g.id}}">{{g.name}}</option>{% endfor %}</select></label>
+      <label>Stopień<select name="rank_id"><option value="">Nieustalony</option>{% for r in ranks %}<option value="{{r.id}}">{{r.name}}</option>{% endfor %}</select></label>
+      <button class="button">Dodaj profil</button>
+    </form>
+  </article>
+  <article class="panel">
+    <h2>Dodaj grupę</h2>
+    <form method="post" action="/admin/groups">
+      <label>Nazwa grupy<input name="name" required placeholder="np. Lektorzy"></label>
+      <label>Opis<input name="description" placeholder="Opcjonalny opis"></label>
+      <button class="button">Utwórz grupę</button>
+    </form>
+    <hr class="soft-rule">
+    <h2>Dodaj stopień</h2>
+    <form method="post" action="/admin/ranks">
+      <label>Nazwa stopnia<input name="name" required placeholder="np. Kandydat"></label>
+      <label>Kolejność w hierarchii<input type="number" name="sort_order" value="0"></label>
+      <button class="button secondary">Dodaj stopień</button>
+    </form>
+  </article>
+</section>
+<section class="panel">
+  <div class="section-heading"><div><h2>Lista ministrantów</h2><p class="muted">Zmiana grupy lub stopnia zapisuje poprzednie przypisanie w historii.</p></div>
+  <input id="peopleFilter" class="filter-input" type="search" placeholder="Szukaj osoby, grupy, stopnia…"></div>
+  <div class="table-wrap"><table id="peopleTable">
+    <thead><tr><th>Ministrant</th><th>Grupa</th><th>Stopień</th><th>Karty</th><th>Status</th><th>Zmiana profilu</th></tr></thead>
+    <tbody>
+    {% for p in people %}
+    <tr>
+      <td><strong>{{p.first_name}} {{p.last_name}}</strong><small class="subline">Dołączył: {{p.created_at[:10]}}</small></td>
+      <td>{{p.current_group or "—"}}</td><td>{{p.current_rank or "—"}}</td><td>{{p.card_count}}</td>
+      <td>{% if p.active %}<span class="state-active">Aktywny</span>{% else %}<span class="state-inactive">Nieaktywny</span>{% endif %}</td>
+      <td>
+        <details class="edit-details"><summary>Edytuj</summary>
+          <form method="post" action="/admin/people/{{p.id}}/update" class="edit-form">
+            <label>Imię<input name="first_name" value="{{p.first_name}}" required></label>
+            <label>Nazwisko<input name="last_name" value="{{p.last_name}}" required></label>
+            <label>Grupa<select name="group_id"><option value="">Bez grupy</option>{% for g in groups %}<option value="{{g.id}}" {% if p.current_group==g.name %}selected{% endif %}>{{g.name}}</option>{% endfor %}</select></label>
+            <label>Stopień<select name="rank_id"><option value="">Nieustalony</option>{% for r in ranks %}<option value="{{r.id}}" {% if p.current_rank==r.name %}selected{% endif %}>{{r.name}}</option>{% endfor %}</select></label>
+            <label class="check"><input type="checkbox" name="active" value="1" {% if p.active %}checked{% endif %}> Konto aktywne</label>
+            <button class="button small-button">Zapisz</button>
+          </form>
+        </details>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="6">Brak ministrantów.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<section class="panel">
+  <h2>Karty NFC</h2>
+  <p class="muted">Karty przypisujemy przez fizyczny odczyt czytnikiem NFC. Ręczne wpisywanie UID nie jest przewidziane w normalnym trybie pracy. Wycofanie karty nie usuwa historii przypisań.</p>
+  <div class="card-enroll-notice"><strong>Dodawanie karty przez odczyt</strong><p>Wybierz ministranta, uruchom tryb rejestracji i przyłóż kartę do czytnika. Integrację odczytu rejestracyjnego z RC522 dopinamy w kolejnym kroku — poniżej nie ma ręcznego pola UID.</p><label>Ministrant<select id="enroll-person" required>{% for p in people if p.active %}<option value="{{p.id}}">{{p.first_name}} {{p.last_name}}</option>{% endfor %}</select></label><button class="button" type="button" disabled title="Odczyt rejestracyjny RC522 do wdrożenia">Uruchom odczyt NFC</button><span class="muted small">Odczyt rejestracyjny: do podłączenia czytnika.</span></div>
+  <div class="table-wrap"><table><thead><tr><th>UID</th><th>Status</th><th>Przypisany do</th><th>Akcja</th></tr></thead><tbody>
+  {% for c in cards %}<tr><td><code>{{c.uid}}</code></td><td>{{c.status}}</td><td>{% if c.first_name %}{{c.first_name}} {{c.last_name}}{% else %}—{% endif %}</td>
+    <td>{% if c.status=='active' and c.ministrant_id %}<form method="post" action="/admin/cards/{{c.id}}/close" onsubmit="return confirm('Wycofać tę kartę?');"><button class="button small-button secondary">Wycofaj</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4">Brak kart.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+</main>
+<script>
+const filter=document.getElementById('peopleFilter');
+filter.addEventListener('input',()=>{const q=filter.value.toLocaleLowerCase('pl');document.querySelectorAll('#peopleTable tbody tr').forEach(row=>row.hidden=!row.innerText.toLocaleLowerCase('pl').includes(q));});
+</script>
+</body></html>

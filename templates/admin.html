@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel administratora — Ministranci NFC</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
+<body><main class="shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy"><div><p class="eyebrow">ZARZĄDZANIE</p><h1>Panel administratora</h1><p>Harmonogramy cykliczne i pojedyncze terminy</p></div></div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
+<section class="dashboard-shortcuts">
+<a class="dashboard-shortcut" href="/admin/people"><span class="shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20zM16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a5.5 5.5 0 0 1 3.5 5.1V20"/></svg></span><strong>Ministranci i karty</strong><small>Profile, grupy, stopnie i odczyt NFC</small></a>
+<a class="dashboard-shortcut" href="/admin/calendar"><span class="shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><strong>Kalendarz</strong><small>Terminy i harmonogramy</small></a>
+<a class="dashboard-shortcut" href="/admin/attendance"><span class="shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 2.5 2.5L16.5 8.5"/></svg></span><strong>Frekwencja</strong><small>Lista obecności wydarzeń</small></a>
+<a class="dashboard-shortcut" href="/admin/points"><span class="shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v3a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4"/></svg></span><strong>Punkty i sezony</strong><small>Punktacja i klasyfikacje</small></a>
+<a class="dashboard-shortcut" href="/admin/reports"><span class="shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7M3 20h18"/></svg></span><strong>Raporty i PDF</strong><small>Zestawienia i eksporty</small></a>
+</section>
+<section class="panel dashboard-form-panel"><div><p class="eyebrow">NOWE WYDARZENIE</p><h2>Dodaj pojedynczy termin</h2><p class="muted">Wydarzenie jednorazowe, niezależne od reguł cyklicznych.</p></div>
+<form method="post" action="/admin/service"><label>Nazwa<input name="title" value="Msza święta" required></label>
+<label>Data i godzina<input type="datetime-local" name="starts_at" required></label>
+<div class="form-row"><label>Min. przed<input type="number" name="window_before" value="45" min="0"></label><label>Min. po<input type="number" name="window_after" value="15" min="0"></label></div>
+<label>Rodzaj wydarzenia<select name="event_type_id">{% for et in event_types %}<option value="{{et.id}}">{{et.name}}</option>{% endfor %}</select></label><label>Punkty specjalne (opcjonalnie)<input type="number" name="points_override" min="0" placeholder="Puste = według rodzaju wydarzenia"></label><label>Punkty techniczne<input type="number" name="points" value="5" min="0"></label><button class="button">Dodaj termin</button></form></section>
+<section class="panel"><h2>Dodaj harmonogram cykliczny</h2>
+<p class="muted">Wybierz zakres dat, dni tygodnia i od 1 do 5 godzin. Każda godzina tworzy osobne liturgie z własną listą obecności.</p>
+<form method="post" action="/admin/recurring">
+<label>Nazwa harmonogramu<input name="rule_title" value="Msze święte" required></label>
+<div class="form-row"><label>Data od<input type="date" name="start_date" required></label><label>Data do<input type="date" name="end_date" required></label></div>
+<label>Dni tygodnia</label><div class="weekday-grid">
+{% for value,label in [(0,'Poniedziałek'),(1,'Wtorek'),(2,'Środa'),(3,'Czwartek'),(4,'Piątek'),(5,'Sobota'),(6,'Niedziela')] %}
+<label class="check"><input type="checkbox" name="weekdays" value="{{value}}"> {{label}}</label>{% endfor %}
+</div>
+<h3>Godziny (maksymalnie 5)</h3><div class="slot-grid">
+{% for i in range(1,6) %}<div class="slot-entry"><label>Termin {{i}} — nazwa<input name="title_{{i}}" placeholder="np. Msza poranna"></label><label>Godzina<input type="time" name="time_{{i}}"></label></div>{% endfor %}
+</div>
+<div class="form-row"><label>Rejestracja przed (min)<input type="number" name="window_before" value="45" min="0"></label><label>Rejestracja po (min)<input type="number" name="window_after" value="15" min="0"></label><label>Punkty techniczne<input type="number" name="points" value="5" min="0"></label></div><label>Rodzaj wydarzenia<select name="event_type_id">{% for et in event_types %}<option value="{{et.id}}">{{et.name}}</option>{% endfor %}</select></label>
+<button class="button">Utwórz harmonogram</button></form></section>
+<section class="panel"><h2>Aktywne reguły cykliczne</h2>
+{% if rules %}<div class="table-wrap"><table><thead><tr><th>Nazwa</th><th>Zakres</th><th>Dni</th><th>Godziny</th><th>Akcja</th></tr></thead><tbody>
+{% for r in rules %}<tr><td>{{r.title}}</td><td>{{r.start_date}} – {{r.end_date}}</td><td>{{r.weekdays}}</td>
+<td>{% for sl in slots if sl.rule_id==r.id and sl.active %}<div>{{sl.slot_title}} · {{sl.starts_time}}
+<form class="inline-form" method="post" action="/admin/slot/{{sl.id}}/stop" onsubmit="return confirm('Zatrzymać generowanie tego terminu? Historia pozostanie zachowana.');"><button class="button small-button secondary">Usuń z przyszłych</button></form></div>{% endfor %}</td>
+<td><form method="post" action="/admin/rule/{{r.id}}/stop" onsubmit="return confirm('Zatrzymać cały harmonogram i anulować jego przyszłe terminy?');"><button class="button small-button secondary">Zatrzymaj regułę</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">Nie dodano jeszcze reguł cyklicznych.</p>{% endif %}</section>
+<section class="panel"><h2>Ministranci i punkty</h2><div class="table-wrap"><table><thead><tr><th>Imię i nazwisko</th><th>Grupa</th><th>Obecności</th><th>Punkty</th></tr></thead><tbody>
+{% for p in people %}<tr><td>{{p.first_name}} {{p.last_name}}</td><td>{{p.group_name}}</td><td>{{p.attendances}}</td><td>{{p.points}}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="panel"><h2>Wygenerowane liturgie i terminy jednorazowe</h2><p class="muted">Anulowanie terminu nie usuwa zapisanych obecności ani punktów.</p>
+<div class="table-wrap"><table><thead><tr><th>Nazwa</th><th>Data i godzina</th><th>Źródło</th><th>Okno</th><th>Punkty</th><th>Status / akcja</th></tr></thead><tbody>
+{% for s in services %}<tr><td>{{s.title}}</td><td>{{s.starts_at}}</td><td>{% if s.source=='recurring' %}Cykliczny{% else %}Jednorazowy / stary{% endif %}</td><td>{{s.window_before}} / {{s.window_after}} min</td><td>{{s.points}}</td><td>{% if s.cancelled %}<span class="muted">Anulowany</span>{% elif s.active %}<form method="post" action="/admin/service/{{s.id}}/cancel" onsubmit="return confirm('Anulować ten jeden termin? Historia obecności zostanie zachowana.');"><button class="button small-button secondary">Anuluj termin</button></form>{% else %}<span class="muted">Nieaktywny</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+</main></body></html>

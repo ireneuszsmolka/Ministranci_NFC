@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raporty i wydruki — Ministranci NFC</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head>
+<body><main class="shell">
+<header class="admin-page-header">
+  <div class="admin-header-brand">
+    <img src="{{ url_for('static',filename='img/parish-cross.png') }}" alt="Logo parafii">
+    <span class="admin-header-divider" aria-hidden="true"></span>
+    <div class="admin-header-copy"><div><p class="eyebrow">RAPORTY · V6</p><h1>Raporty i wydruki</h1><p class="muted">Estetyczne zestawienia PDF przygotowane do druku na papierze A4.</p></div>
+</div>
+  </div>
+  <nav class="header-actions"><a class="button secondary admin-logout" href="/admin/logout">Wyloguj</a></nav>
+</header>
+{% include '_admin_nav.html' %}
+
+<section class="panel"><h2>Zakres raportu</h2><div class="form-row"><label>Data od<input id="report-from" type="date" value="{{month_start}}"></label><label>Data do<input id="report-to" type="date" value="{{today}}"></label></div>
+<p><span class="muted">Ten sam zakres dat zostanie zastosowany do wybranego raportu.</span></section>
+<section class="grid">
+<article class="panel"><h2>Frekwencja</h2><p class="muted">Obecności, nieobecności, usprawiedliwienia i brak wpisu dla każdego wydarzenia.</p><button class="button" onclick="openReport('attendance')">Generuj PDF frekwencji</button></article>
+<article class="panel"><h2>Punkty indywidualne</h2><p class="muted">Ranking ministrantów, grupa, liczba punktów oraz suma zestawienia.</p><button class="button" onclick="openReport('points')">Generuj PDF punktów</button></article>
+<article class="panel"><h2>Ranking grup</h2><p class="muted">Liczebność, suma punktów i średnia na osobę. Ranking według średniej.</p><button class="button" onclick="openReport('groups')">Generuj PDF grup</button></article>
+</section>
+</main><script>
+function openReport(kind){const a=document.getElementById('report-from').value;const b=document.getElementById('report-to').value;if(!a||!b||b<a){alert('Sprawdź zakres dat.');return;}window.open(`/admin/reports/${kind}.pdf?od=${encodeURIComponent(a)}&do=${encodeURIComponent(b)}`,'_blank');}
+</script></body></html>
